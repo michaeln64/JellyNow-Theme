@@ -1,0 +1,4 @@
+# Shell scripts must keep Unix line endings or they won't run on the server
+*.sh text eol=lf
+*.js text eol=lf
+*.css text eol=lf

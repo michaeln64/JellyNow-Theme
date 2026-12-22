@@ -1,0 +1,114 @@
+{
+  "_readme": "JellyNow settings. Change any value, save, and restart Jellyfin. Remove a line to use the default. Updates never overwrite this file. Full list: https://github.com/michaeln64/JellyNow-Theme/blob/main/docs/SETTINGS.md",
+  "heroItems": 8,
+  "heroIntervalMs": 9000,
+  "heroTypes": "Movie,Series",
+  "heroMaxRating": "GB-15",
+  "heroMinWidth": 1800,
+  "rowSize": 16,
+  "showEmptyRows": true,
+  "showClock": false,
+  "showMovieCollections": false,
+  "replaceLibraryPages": true,
+  "hideFavourites": true,
+  "nowMenu": true,
+  "replaceSearch": true,
+  "replaceDetails": true,
+  "replaceSettings": true,
+  "splash": true,
+  "replaceLogin": true,
+  "pinLength": 4,
+  "ssoProvider": "",
+  "ssoLabel": "Single sign-on",
+  "ssoAutoRedirect": true,
+  "ssoHidePassword": true,
+  "settingsBackdrop": false,
+  "themeAdmin": true,
+  "checkUpdates": true,
+  "addToHomeScreen": true,
+  "offlinePage": true,
+  "searchKeyboard": true,
+  "showMusicRow": false,
+  "desktopMusic": false,
+  "holdToMark": true,
+  "navNetworks": true,
+  "showBingeRow": true,
+  "bingeMinRating": 7.5,
+  "nowPlayer": true,
+  "nowMusic": true,
+  "showClassicsRow": true,
+  "classicsYears": 20,
+  "classicsMinRating": 7,
+  "showContinueRow": false,
+  "continueInNextUp": true,
+  "nextUpMidway": 3,
+  "nextUpEpisodes": 5,
+  "nextUpPageMidway": 4,
+  "nextUpPageTotal": 10,
+  "showNetworks": true,
+  "networks": [
+    {
+      "name": "Netflix",
+      "match": [
+        "Netflix"
+      ]
+    },
+    {
+      "name": "Apple TV",
+      "match": [
+        "Apple TV",
+        "Apple TV+"
+      ]
+    },
+    {
+      "name": "HBO",
+      "match": [
+        "HBO",
+        "Max",
+        "HBO Max"
+      ]
+    },
+    {
+      "name": "FOX",
+      "match": [
+        "FOX"
+      ]
+    },
+    {
+      "name": "Paramount+",
+      "match": [
+        "Paramount+",
+        "Paramount Network"
+      ]
+    },
+    {
+      "name": "Prime Video",
+      "match": [
+        "Prime Video",
+        "Amazon Prime Video",
+        "Amazon"
+      ]
+    },
+    {
+      "name": "Hulu",
+      "match": [
+        "Hulu"
+      ]
+    },
+    {
+      "name": "CBS",
+      "match": [
+        "CBS"
+      ]
+    },
+    {
+      "name": "Disney+",
+      "match": [
+        "Disney+"
+      ]
+    }
+  ],
+  "replaceJellyfinRows": true,
+  "refreshAfterMs": 60000,
+  "maintenance": null
+}

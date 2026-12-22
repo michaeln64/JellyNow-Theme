@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="260" viewBox="0 0 1000 260" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1000" height="260" fill="#f4f7f7"/>
+  <g>
+    <rect x="20"  y="20" width="180" height="150" rx="8" fill="#ffffff" stroke="#d5dddd"/>
+    <rect x="215" y="20" width="180" height="150" rx="8" fill="#19a7a3"/>
+    <rect x="410" y="20" width="180" height="150" rx="8" fill="#22c3be"/>
+    <rect x="605" y="20" width="180" height="150" rx="8" fill="#13242a"/>
+    <rect x="800" y="20" width="180" height="150" rx="8" fill="#0b1315"/>
+  </g>
+  <g font-size="17" fill="#0b1315" font-weight="700">
+    <text x="20" y="200">White</text><text x="215" y="200">JellyNow Teal</text><text x="410" y="200">Light Teal</text>
+    <text x="605" y="200">Dark Teal</text><text x="800" y="200">Night</text>
+  </g>
+  <g font-size="15" fill="#3b4a4d">
+    <text x="20" y="225">#FFFFFF</text><text x="215" y="225">#19A7A3</text><text x="410" y="225">#22C3BE</text>
+    <text x="605" y="225">#13242A</text><text x="800" y="225">#0B1315</text>
+  </g>
+</svg>

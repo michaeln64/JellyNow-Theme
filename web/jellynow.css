@@ -1,0 +1,264 @@
+/* =====================================================================
+   JellyNow theme: NOW-style look for Jellyfin (no plugins)
+   ---------------------------------------------------------------------
+   Installed automatically by install.sh and loaded on every page.
+   You can also paste it into Dashboard > Branding > Custom CSS instead.
+   Requires each user's Settings > Display > Theme = "Dark".
+   Works on the Jellyfin 12 "Modern" layout and the older "Legacy" one.
+   ===================================================================== */
+
+/* ---------- 1. Settings you can change -------------------------------- */
+:root {
+  --now-bg:        #0b1315;                 /* dark teal-black background */
+  --now-surface:   #121c1f;                 /* menus, dialogs, panels     */
+  --now-surface-2: #1b282c;                 /* hover / raised surfaces    */
+  --now-text:      #ffffff;
+  --now-text-dim:  rgba(255, 255, 255, 0.6);
+  --now-focus:     #19a7a3;                 /* NOW teal outline on tiles  */
+  --now-accent-1:  #19a7a3;                 /* progress bars              */
+  --now-accent-2:  #19a7a3;
+  --now-accent:    linear-gradient(90deg, var(--now-accent-1), var(--now-accent-2));
+  --now-scrollbar: rgba(25, 167, 163, .5);  /* see-through teal scroll bar */
+  --now-radius:    2px;                     /* NOW tiles are near-square  */
+  --now-font:      -apple-system, "Segoe UI", Inter, Roboto, Arial, sans-serif;
+}
+
+/* ---------- 2. Background and text ------------------------------------ */
+html, body,
+.skinBody, .backgroundContainer, .mainAnimatedPage, .page {
+  background-color: var(--now-bg) !important;
+}
+.backgroundContainer.withBackdrop {
+  background: linear-gradient(to bottom, rgba(0,0,0,.35) 0%, var(--now-bg) 70%) !important;
+}
+/* let backdrops show through when a page has one
+   (needs Settings > Display > Backdrops turned on) */
+html:has(.backdropContainer .backdropImage) .page,
+html:has(.backdropContainer .backdropImage) .mainAnimatedPage,
+html:has(.backdropContainer .backdropImage) .skinBody {
+  background-color: transparent !important;
+}
+body,
+html[data-theme="dark"] .MuiTypography-root,
+html[data-theme="dark"] .MuiButton-root {
+  font-family: var(--now-font) !important;
+  color: var(--now-text);
+}
+
+/* ---------- 3. Top bar: black fade, text-only links ------------------- */
+/* Modern (Jellyfin 12) */
+html[data-theme="dark"] header.MuiAppBar-root {
+  background: linear-gradient(to bottom, rgba(0,0,0,.95) 0%, rgba(0,0,0,0) 100%) !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+/* once you scroll, Jellyfin switches the bar to colorDefault: make it solid
+   so page content doesn't show through behind the links */
+html[data-theme="dark"] header.MuiAppBar-root.MuiAppBar-colorDefault {
+  background: rgba(11, 19, 21, .97) !important;
+  transition: background .25s ease;
+}
+header.MuiAppBar-root .MuiButton-root .MuiButton-startIcon { display: none !important; }
+html[data-theme="dark"] header.MuiAppBar-root .MuiButton-root {
+  color: var(--now-text-dim) !important;
+  font-weight: 700 !important;
+  font-size: 1rem !important;
+  text-transform: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  position: relative;
+}
+html[data-theme="dark"] header.MuiAppBar-root .MuiButton-root:hover,
+html[data-theme="dark"] header.MuiAppBar-root .MuiButton-root[aria-current="page"],
+html[data-theme="dark"] header.MuiAppBar-root .MuiButton-root.Mui-selected,
+html[data-theme="dark"] header.MuiAppBar-root .MuiButton-root.active {
+  color: var(--now-text) !important;
+}
+/* thin white underline on the current page */
+html[data-theme="dark"] header.MuiAppBar-root .MuiButton-root[aria-current="page"]::after,
+html[data-theme="dark"] header.MuiAppBar-root .MuiButton-root.Mui-selected::after,
+html[data-theme="dark"] header.MuiAppBar-root .MuiButton-root.active::after {
+  content: "";
+  position: absolute;
+  left: 1rem; right: 1rem; bottom: 4px;
+  height: 2px;
+  background: var(--now-text);
+}
+html[data-theme="dark"] header.MuiAppBar-root .MuiButton-root {
+  font-weight: 500 !important;
+  font-size: .95rem !important;
+}
+/* Jellyfin 12 doesn't mark the current link, so underline Home on the
+   home page, and show a faint underline on hover */
+body:has(#indexPage:not(.hide) #homeTab.is-active) header.MuiAppBar-root .MuiButton-root[href="#/"]::after,
+header.MuiAppBar-root .MuiButton-root:hover::after {
+  content: ""; position: absolute; left: 1rem; right: 1rem; bottom: 4px; height: 2px;
+  background: var(--now-text);
+}
+header.MuiAppBar-root .MuiButton-root:hover::after { background: rgba(255,255,255,.5); }
+body:has(#indexPage:not(.hide) #homeTab.is-active) header.MuiAppBar-root .MuiButton-root[href="#/"] {
+  color: var(--now-text) !important;
+}
+/* Legacy layout */
+.skinHeader, .skinHeader-withBackground {
+  background: linear-gradient(to bottom, rgba(0,0,0,.95) 0%, rgba(0,0,0,0) 100%) !important;
+  box-shadow: none !important;
+}
+.headerTabs .material-icons, .headerTabs .navMenuOptionIcon { display: none !important; }
+.emby-tab-button { color: var(--now-text-dim) !important; font-weight: 700 !important; }
+.emby-tab-button-active { color: var(--now-text) !important; }
+.emby-tab-button-active .emby-button-foreground {
+  border-bottom: 2px solid var(--now-text);
+  padding-bottom: .2em;
+}
+
+/* ---------- 4. Row titles: small and quiet, like NOW ------------------ */
+.sectionTitle,
+.homeSectionsContainer .sectionTitle {
+  color: var(--now-text-dim) !important;
+  font-weight: 500 !important;
+  font-size: 1.05rem !important;
+  margin-bottom: .45em !important;
+}
+.sectionTitleTextButton > .material-icons { display: none !important; } /* hides the ">" */
+.verticalSection { margin-bottom: 1.1em !important; }
+
+/* ---------- 5. Tiles -------------------------------------------------- */
+.cardBox { background: transparent !important; box-shadow: none !important; }
+.cardScalable,
+.cardContent.cardImageContainer,
+.cardImageContainer {
+  border-radius: var(--now-radius) !important;
+  overflow: hidden;
+}
+/* teal outline on hover / TV remote focus (NOW doesn't zoom tiles).
+   Drawn as a layer on top of the artwork so rows can't clip it. */
+.cardScalable { outline: none !important; }
+.cardScalable::before {
+  content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  border: 3px solid transparent; border-radius: inherit;
+  transition: border-color .15s ease;
+}
+.card:hover .cardScalable::before,
+.card:focus .cardScalable::before,
+.card:focus-within .cardScalable::before { border-color: var(--now-focus); }
+.card:focus > .cardBox { transform: none !important; } /* stop Jellyfin's own zoom */
+
+/* Home screen: title written inside the tile, bottom-left, over a fade.
+   (Jellyfin 12 puts the .cardText lines straight inside .cardBox.) */
+.homeSectionsContainer .cardBox { position: relative; }
+.homeSectionsContainer .cardBox-bottompadded { padding-bottom: 0 !important; margin-bottom: 0 !important; }
+.homeSectionsContainer .cardScalable::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%;
+  background: linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,0) 100%);
+  pointer-events: none; z-index: 1;
+}
+.homeSectionsContainer .cardBox > .cardText {
+  position: absolute; left: 0; right: 0; z-index: 2;
+  padding: 0 .7em !important; margin: 0 !important;
+  text-align: left !important; pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0,0,0,.9);
+}
+.homeSectionsContainer .cardBox > .cardText-first {
+  bottom: 1.85em; color: #fff !important; font-weight: 600 !important; font-size: .9rem !important;
+}
+.homeSectionsContainer .cardBox > .cardText-secondary { bottom: .6em; font-size: .78rem !important; }
+.homeSectionsContainer .cardBox > .cardText-first:last-child { bottom: .6em; }
+/* hover buttons (watched / favourite / more) move to the top corner */
+.homeSectionsContainer .cardOverlayContainer { z-index: 3; }
+.homeSectionsContainer .cardOverlayButton-br {
+  bottom: auto !important; top: .35em !important; right: .35em !important;
+}
+/* My Media library tiles already show the name in the picture */
+.homeSectionsContainer .verticalSection:has(.card[data-type="CollectionFolder"]) .cardScalable::after,
+.homeSectionsContainer .verticalSection:has(.card[data-type="CollectionFolder"]) .cardText {
+  display: none !important;
+}
+
+/* title text */
+.cardText { color: var(--now-text-dim) !important; font-size: .85rem !important; }
+.cardText-first { color: var(--now-text) !important; font-weight: 600 !important; }
+
+/* placeholder colours for items with no artwork */
+.defaultCardBackground1, .defaultCardBackground2, .defaultCardBackground3,
+.defaultCardBackground4, .defaultCardBackground5 {
+  background: var(--now-surface-2) !important;
+}
+
+/* hover icons on tiles: round dark buttons */
+.cardOverlayContainer { background: linear-gradient(to top, rgba(0,0,0,.75), rgba(0,0,0,0) 60%) !important; }
+.cardOverlayButton { background: rgba(0,0,0,.55) !important; border-radius: 50% !important; }
+
+/* ---------- 6. Progress bars (Continue Watching) ---------------------- */
+.itemProgressBar {
+  background: rgba(255,255,255,.25) !important;
+  height: 4px !important;
+  border-radius: 4px !important;
+}
+.itemProgressBarForeground {
+  background: var(--now-accent) !important;
+  border-radius: 4px !important;
+}
+.innerCardFooter { background: transparent !important; }
+
+/* ---------- 7. Title pages (film / show details) ---------------------- */
+.layout-desktop .itemBackdrop::after,
+.itemBackdrop::after {
+  background: linear-gradient(to top, var(--now-bg) 0%, rgba(0,0,0,.2) 60%, rgba(0,0,0,0) 100%) !important;
+}
+/* thin, wide, upper-case title like NOW's "SUCCESSION" */
+#itemDetailPage .itemName {
+  font-weight: 300 !important;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--now-text) !important;
+}
+/* long titles wrap instead of being cut off */
+#itemDetailPage .itemName, #itemDetailPage .parentName {
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+  line-height: 1.15 !important;
+}
+#itemDetailPage .infoText, #itemDetailPage .itemMiscInfo { color: var(--now-text-dim) !important; }
+.detailPageWrapperContainer { background-color: var(--now-bg) !important; }
+.detailRibbon { background: transparent !important; }  /* removes the grey strip */
+#itemDetailPage .detailButton { border-radius: 999px !important; }
+/* Play = solid white pill, other buttons = dark circles */
+#itemDetailPage .btnPlay {
+  background: #fff !important;
+  color: #000 !important;
+  border-radius: 999px !important;
+}
+#itemDetailPage .btnPlay .material-icons,
+#itemDetailPage .btnPlay .detailButton-icon { color: #000 !important; }
+#itemDetailPage .detailButton:not(.btnPlay) { background: rgba(255,255,255,.12) !important; }
+
+/* ---------- 8. Buttons, menus, side drawer ---------------------------- */
+.button-submit, .emby-button.button-submit {
+  background: #fff !important;
+  color: #000 !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+html[data-theme="dark"] .MuiDrawer-paper,
+html[data-theme="dark"] .MuiMenu-paper,
+html[data-theme="dark"] .MuiDialog-paper,
+.dialog, .actionSheet {
+  background: var(--now-surface) !important;
+}
+html[data-theme="dark"] .MuiListItemButton-root.Mui-selected,
+.navMenuOption-selected {
+  background: var(--now-surface-2) !important;
+}
+.listItem:hover, .listItem-content:hover { background: var(--now-surface-2) !important; }
+
+/* focus ring for keyboards / TV remotes everywhere else */
+:focus-visible { outline: 2px solid var(--now-focus) !important; outline-offset: 2px; }
+
+/* ---------- 9. Scrollbars --------------------------------------------- */
+/* see-through teal on a clear track. !important because Jellyfin's own dark
+   theme loads later and would put its solid grey track back */
+* { scrollbar-width: thin; scrollbar-color: var(--now-scrollbar) transparent !important; }
+/* older Safari */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--now-scrollbar) !important; border-radius: 8px !important; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-track-piece, ::-webkit-scrollbar-corner { background: transparent !important; box-shadow: none !important; }
