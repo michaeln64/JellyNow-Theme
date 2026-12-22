@@ -91,7 +91,9 @@ and phone apps don't show it.
 
 - The **LinuxServer** Jellyfin image (`lscr.io/linuxserver/jellyfin`).
   JellyNow uses its startup-script folder.
-- Jellyfin 12, with each user's **Settings → Display → Theme** set to **Dark**.
+- Jellyfin 12. JellyNow applies to the whole server and builds on Jellyfin's
+  **Dark** theme, which is the default, so there's nothing for each person to
+  set. JellyNow also hides the Theme choice, so nobody switches away by accident.
 
 ## Install
 

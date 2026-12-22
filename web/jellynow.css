@@ -3,7 +3,7 @@
    ---------------------------------------------------------------------
    Installed automatically by install.sh and loaded on every page.
    You can also paste it into Dashboard > Branding > Custom CSS instead.
-   Requires each user's Settings > Display > Theme = "Dark".
+   Builds on Jellyfin's "Dark" theme, which is the default for every user.
    Works on the Jellyfin 12 "Modern" layout and the older "Legacy" one.
    ===================================================================== */
 
