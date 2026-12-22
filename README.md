@@ -37,7 +37,9 @@ On a phone:
   starts with what you're part-way through, then a row for each library.
 - **Movies, Shows and Music pages:** a poster grid on the left, the selected
   title's picture and details on the right, sorted by Recently Added, A–Z or
-  Top Rated.
+  Top Rated. Music has Artists, Albums and Playlists.
+- **Playlists:** add a song to a playlist, or to a new one, from the ⋯ on
+  its row (or press and hold it).
 - **Film, show, episode, album, artist and actor pages:** a full-screen
   backdrop, the title's logo, one big Play button, then episodes, cast and
   more like this.
@@ -45,14 +47,15 @@ On a phone:
 - **Search, Settings and sign-in** in the same style, including a "Who's
   watching?" screen with a PIN pad.
 - **Players:** a cleaner video player and a Now Playing page for music.
-- **Phones and tablets:** its own phone layout with tabs along the bottom,
-  and an app icon when you add it to your home screen.
+- **Phones and tablets:** its own phone layout with Home, Search and Next Up
+  along the bottom, your libraries a tap away from Search, and an app icon
+  when you add it to your home screen.
 - **Remote and keyboard:** every page works with arrow keys and OK.
 - **Library cards:** give someone a borrower's card that runs out on a date.
   They see it, with the days left, each time they open Jellyfin. Once it runs
   out, the card stays up and tells them who to ask to renew it.
-- **For admins:** an options page, a planned-maintenance notice and an
-  update check.
+- **For admins:** an options page, a planned-maintenance notice, an update
+  check, and Edit metadata when you press and hold a title.
 
 The full list is in [FEATURES.md](FEATURES.md).
 

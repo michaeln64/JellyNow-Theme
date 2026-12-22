@@ -27,7 +27,7 @@
     heroMaxRating: 'GB-15',    // banner: age rating no higher than this ('' for any)
     heroMinWidth: 1800,
     rowSize: 16,               // tiles per row
-    showEmptyRows: true,       // keep Continue Watching / Next Up visible when empty
+    showEmptyRows: true,       // keep Next Up visible when empty
     showClock: false,          // clock at the right of the top bar
     showMovieCollections: false,// "Movie Collections" row under the films row
     replaceLibraryPages: true, // NOW-style browse screen for Movies, Shows and Music
@@ -51,6 +51,7 @@
     searchKeyboard: true,      // on-screen keyboard down the left of the search page
     showMusicRow: false,       // Music row on the home screen (Music stays in the top menu)
     desktopMusic: false,
+    holdToEdit: true,          // admins only: the same menu also offers "Edit metadata" (Jellyfin's editor for that title)
     holdToMark: true,          // press and hold (or right-click) a film, show or episode: Mark as watched / unwatched
     navNetworks: true,         // Networks in the top menu after Shows (computers and tablets)       // Music in the top menu on computers and tablets (phones always have it)
     showBingeRow: true,        // "Binge Worthy" row under Networks: top-rated shows with episodes left to watch
@@ -62,7 +63,6 @@
     classicsMinRating: 7,      // lowest rating (out of 10) for Classics
     collectionRows: true,      // one home row per movie collection, where Binge Worthy and Classics were (those two rows are then off)
     collectionRowsMax: 10,     // at most this many collection rows (A to Z)
-    showContinueRow: false,    // separate Continue Watching row (the first row's card already shows the latest)
     nextUpDays: 365,           // Next Up only counts shows watched in this many days, like Jellyfin's own row (0 = no limit)
     continueInNextUp: true,    // Next Up row and page start with part-watched films and episodes (the row skips the one in the first row's card)
     nextUpMidway: 3,           // home Next Up row: at most this many part-watched titles...
@@ -824,11 +824,6 @@ ${labelled('.nh-row--nextup')}  #${ID} .nh-row--nextup .nh-tile.nh-feature{heigh
     var nextUp = get('Shows/NextUp', Object.assign({
       UserId: userId, Limit: CONFIG.rowSize, EnableResumable: false
     }, nextUpLimit(), common));
-    /* music: most recently played songs, turned into their albums below */
-    var played = get('Users/' + userId + '/Items', {
-      IncludeItemTypes: 'Audio', Recursive: true, SortBy: 'DatePlayed', SortOrder: 'Descending',
-      Filters: 'IsPlayed', Limit: CONFIG.rowSize * 4, Fields: 'PrimaryImageAspectRatio', EnableImageTypes: 'Primary'
-    });
     var boxsets = get('Users/' + userId + '/Items', Object.assign({
       IncludeItemTypes: 'BoxSet', Recursive: true, SortBy: 'SortName', Limit: CONFIG.rowSize
     }, common, { Fields: 'ChildCount', EnableUserData: false }));
@@ -852,7 +847,7 @@ ${labelled('.nh-row--nextup')}  #${ID} .nh-row--nextup .nh-tile.nh-feature{heigh
       }).catch(function () { return null; });
     }));
 
-    return Promise.all([hero, Promise.resolve(null), resumeMovies, resumeTv, nextUp, played, boxsets, views, series, binge, classics].map(function (p) {
+    return Promise.all([hero, Promise.resolve(null), resumeMovies, resumeTv, nextUp, Promise.resolve(null), boxsets, views, series, binge, classics].map(function (p) {
       return p.catch(function (e) { console.warn('[now-home]', e); return null; });
     })).then(function (r) {
       var items = function (x) { return (x && x.Items) || []; };
@@ -866,14 +861,6 @@ ${labelled('.nh-row--nextup')}  #${ID} .nh-row--nextup .nh-tile.nh-feature{heigh
       res.binge = items(r[9]);
       res.classics = items(r[10]);
 
-      /* one tile per album, in the order you last played them */
-      var seen = {};
-      res.listening = items(r[5]).filter(function (s) {
-        var k = s.AlbumId || s.Id;
-        if (seen[k]) return false;
-        seen[k] = 1;
-        return true;
-      }).slice(0, CONFIG.rowSize);
 
       /* collections: straight from the list, no extra request per collection */
       res.movieCollections = items(r[6]).slice(0, CONFIG.rowSize);
@@ -968,10 +955,6 @@ ${labelled('.nh-row--nextup')}  #${ID} .nh-row--nextup .nh-tile.nh-feature{heigh
     var hasLib = function (type) { return v.some(function (x) { return x.CollectionType === type; }); };
     /* the most recently watched part-finished film or episode leads the first row */
     var onTheGo = data.resumeTv.concat(data.resumeMovies).sort(byLastPlayed)[0];
-    /* one Continue Watching row: part-watched films and episodes, plus albums
-       you've played, most recent first */
-    var onTheGoAll = data.resumeTv.concat(data.resumeMovies, data.listening)
-      .sort(byLastPlayed).slice(0, CONFIG.rowSize);
     /* Next Up: what you're part-way through first (most recent first, minus
        the card above), then the next episode of each show you're following */
     var nextUpRow = data.nextUp;
@@ -992,8 +975,6 @@ ${labelled('.nh-row--nextup')}  #${ID} .nh-row--nextup .nh-tile.nh-feature{heigh
       emptyText: 'Watch an episode of a show and the next one will wait here.' }, { size: 'nextup', feature: onTheGo });
     var list = [
       !nextUp && row(null, [], null, { size: 'big', feature: onTheGo }),
-      CONFIG.showContinueRow && row(null, onTheGoAll, { text: 'Continue Watching', href: libraryHash(v, hasLib('movies') ? 'movies' : 'tvshows'),
-        emptyText: 'Nothing on the go. Start a film, an episode or an album and it will appear here.' }),
       nextUp
     ];
     list.forEach(function (r) { if (r) rows.appendChild(r); });
@@ -1083,7 +1064,7 @@ ${labelled('.nh-row--nextup')}  #${ID} .nh-row--nextup .nh-tile.nh-feature{heigh
   /* what the rows show. Left out: the banner (picked at random) and when things
      were last played, which is never shown and only decides the order */
   function rowsKey(data) {
-    var order = data.resumeTv.concat(data.resumeMovies, data.listening).sort(byLastPlayed).map(function (i) { return i.Id; });
+    var order = data.resumeTv.concat(data.resumeMovies).sort(byLastPlayed).map(function (i) { return i.Id; });
     return JSON.stringify([Object.assign({}, data, { hero: null }), order, CONFIG], function (k, v) {
       return k === 'LastPlayedDate' || k === 'PlayCount' ? undefined : v;
     });
@@ -1163,11 +1144,13 @@ ${labelled('.nh-row--nextup')}  #${ID} .nh-row--nextup .nh-tile.nh-feature{heigh
     { name: 'A–Z', by: 'SortName', order: 'Ascending' },
     { name: 'Top Rated', by: 'CommunityRating,SortName', order: 'Descending' }
   ];
-  /* music: albums or artists A–Z (an artist's albums together, oldest first) */
+  /* music: artists, albums or playlists, each A–Z. Playlists aren't kept
+     inside the music library, so they're looked up across the server (the
+     ones holding music) */
   var MUSIC_SORTS = [
-    { name: 'Artists A–Z', by: 'SortName', order: 'Ascending', byArtist: true },
-    { name: 'Albums A–Z', by: 'SortName', order: 'Ascending' },
-    { name: 'Recently Added', by: 'DateCreated,SortName', order: 'Descending' }
+    { name: 'Artists', by: 'SortName', order: 'Ascending', byArtist: true },
+    { name: 'Albums', by: 'SortName', order: 'Ascending' },
+    { name: 'Playlists', by: 'SortName', order: 'Ascending', types: 'Playlist', anywhere: true }
   ];
   /* artist order done here: Jellyfin's own artist sort is unreliable, and
      "The Kooks" / "Kooks, The" should sit together under K */
@@ -1294,8 +1277,10 @@ html.nb-on .skinHeader .headerTabs{visibility:hidden !important;}
 /* artists: picture with the name across the bottom */
 #${BID} .nb-card.is-artist::after{content:"";position:absolute;left:0;right:0;bottom:0;height:45%;
   background:linear-gradient(0deg,rgba(0,0,0,.85),rgba(0,0,0,0));}
-#${BID} .nb-card .nb-artistname{position:absolute;left:.6em;right:.6em;bottom:.5em;z-index:1;font-size:.88rem;font-weight:600;
-  line-height:1.2;color:#fff;text-shadow:0 1px 3px #000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+/* the name as a teal label, like the one over a banner's title */
+#${BID} .nb-card .nb-artistname{position:absolute;left:.6em;bottom:.6em;z-index:1;max-width:calc(100% - 1.2em);box-sizing:border-box;
+  font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.35;color:#fff;
+  background:var(--now-focus,#19a7a3);padding:.2em .5em;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #${BID} .nb-card .nb-initial{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   font-size:2.6rem;font-weight:300;color:rgba(255,255,255,.45);background:linear-gradient(160deg,#1f3236,#14242a);}
 #${BID} .nb-art.is-round{border-radius:50%;}
@@ -1318,6 +1303,7 @@ html.nb-on .skinHeader .headerTabs{visibility:hidden !important;}
 #${BID} .nb-classic{font-size:.8rem;color:rgba(255,255,255,.45);text-decoration:none;}
 #${BID} .nb-classic:hover{color:#fff;}
 #${BID} .nb-empty{grid-column:1/-1;color:rgba(255,255,255,.6);padding:2em 0;}
+#${BID} .nb-search{display:none;}
 @media (max-width:800px){
   #${BID} .nb-left{width:100%;padding-right:3.3%;background:none;}
   #${BID} .nb-right,#${BID} .nb-bg{display:none;}
@@ -1327,6 +1313,24 @@ html.nb-on .skinHeader .headerTabs{visibility:hidden !important;}
   #${BID}{display:block;}
   #${BID} .nb-left{box-sizing:border-box;}
   #${BID} .nb-grid{overflow:visible;}
+  /* the same box and buttons as the Search page */
+  #${BID} .nb-search{display:block;}
+  #${BID} .nb-sbar{display:flex;align-items:center;gap:.6em;margin:0 0 1.2em 0;border-bottom:2px solid rgba(255,255,255,.22);
+    color:rgba(255,255,255,.35);text-decoration:none;font:300 1.3rem/1.3 var(--now-font,inherit);}
+  #${BID} .nb-sbar svg{flex:0 0 auto;width:24px;height:24px;color:rgba(255,255,255,.6);}
+  #${BID} .nb-sbar span{padding:.35em 0;}
+  #${BID} .ns-chips{display:flex;flex-wrap:wrap;gap:.6em;margin:.2em 0 1.2em 0;align-items:center;}
+  #${BID} .ns-chips small{color:rgba(255,255,255,.55);font-size:.9rem;margin-right:.3em;}
+  #${BID} .ns-chip{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 1.25em;border-radius:999px;
+    font-size:.95rem;font-weight:600;text-decoration:none;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);}
+  #${BID} .ns-chip.is-on{background:var(--now-focus,#19a7a3);border-color:transparent;}
+  /* the sorts as one small switch; the lit Browse button already names the library */
+  #${BID} .nb-search ~ .nb-head{flex-wrap:nowrap;gap:.6em;margin:.1em 0 1em;padding-right:0;}
+  #${BID} .nb-search ~ .nb-head .nb-lib,#${BID} .nb-search ~ .nb-head .nb-div{display:none;}
+  #${BID} .nb-search ~ .nb-head .nb-sort{gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);}
+  #${BID} .nb-search ~ .nb-head .nb-sort button{height:38px;padding:0 .95em;border:0;border-radius:999px;font-size:.85rem;white-space:nowrap;color:rgba(255,255,255,.7);}
+  #${BID} .nb-search ~ .nb-head .nb-sort button.is-on{background:rgba(255,255,255,.16);color:#fff;font-weight:600;}
+  #${BID} .nb-search ~ .nb-head .nb-count{font-size:.8rem;}
 }`;
     var s = document.createElement('style');
     s.id = BID + '-style';
@@ -1542,11 +1546,14 @@ html.nb-on .skinHeader .headerTabs{visibility:hidden !important;}
         if (item.Type === 'Network') cap.appendChild(el('i', null, item.ChildCount + (item.ChildCount === 1 ? ' show' : ' shows')));
       }
       a.appendChild(cap);
-    } else if (item.Type === 'MusicArtist') {
+    } else if (item.Type === 'MusicArtist' || item.Type === 'Playlist') {   // a name over the picture: neither has it in the picture, as an album's cover does
       a.classList.add('is-artist');
       if (src) setBg(a, src);
       else a.appendChild(el('span', 'nb-initial', (item.Name || '?').charAt(0).toUpperCase()));
       a.appendChild(el('span', 'nb-artistname', item.Name));
+    } else if (item.Type === 'MusicAlbum') {
+      if (src) setBg(a, src);
+      a.appendChild(el('span', 'nb-artistname', item.Name));       // the same teal label, over the cover
     } else if (src) setBg(a, src);
     else a.appendChild(el('span', 'nb-name', item.Name));
     var pct = item.UserData && item.UserData.PlayedPercentage;
@@ -1616,13 +1623,13 @@ html.nb-on .skinHeader .headerTabs{visibility:hidden !important;}
           return { Items: nets, TotalRecordCount: nets.length };
         });
     (fetchPage || get('Users/' + uid() + '/Items', {
-      ParentId: t.studios ? undefined : t.id, IncludeItemTypes: LIBTYPE[t.type], Recursive: true, Studios: t.studios || undefined,
+      ParentId: t.studios || sort.anywhere ? undefined : t.id, IncludeItemTypes: sort.types || LIBTYPE[t.type], Recursive: true, Studios: t.studios || undefined,
       SortBy: t.type === 'tvshows' && B.sort === 0 ? 'DateLastContentAdded,DateCreated' : sort.by, SortOrder: sort.order, StartIndex: B.items.length, Limit: 60,
       Fields: 'ChildCount',                        // the rest is fetched for the title you select
       EnableImageTypes: 'Primary,Backdrop,Thumb', ImageTypeLimit: 1
     })).then(function (res) {
       if (key !== B.key || !B.el) return;            // user switched sort or left
-      var list = (res && res.Items) || [];
+      var list = ((res && res.Items) || []).filter(function (i) { return !(i.Type === 'Playlist' && i.MediaType === 'Video'); });
       B.total = (res && res.TotalRecordCount) || B.items.length + list.length;
       var grid = B.el.querySelector('.nb-grid');
       var mode = t.view === 'nextup' || t.view === 'networks' ? 'wide' : t.type === 'music' ? 'sq' : null;
@@ -1632,7 +1639,7 @@ html.nb-on .skinHeader .headerTabs{visibility:hidden !important;}
         B.items.push(item);
         grid.appendChild(browseCard(item, i, mode));
       });
-      if (!B.items.length) grid.appendChild(el('div', 'nb-empty', t.view === 'nextup' ? 'Nothing up next: start a show and its next episode appears here.' : 'Nothing here yet.'));
+      if (!B.items.length) grid.appendChild(el('div', 'nb-empty', t.view === 'nextup' ? 'Nothing up next: start a show and its next episode appears here.' : sort.types === 'Playlist' ? 'No music playlists yet.' : 'Nothing here yet.'));
       B.done = B.items.length >= B.total || !list.length;
       if (B.sel < 0 && B.items.length) { browseSelect(0); restoreFocus(null, B.el); }
       else B.el.querySelector('.nb-count').textContent = (B.sel + 1) + ' of ' + B.total;
@@ -1647,6 +1654,20 @@ html.nb-on .skinHeader .headerTabs{visibility:hidden !important;}
     root.appendChild(el('div', 'nb-bg'));
 
     var left = el('div', 'nb-left');
+    if (/^(movies|tvshows|music)$/.test(target.type) && !target.view) {
+      /* phones: the Search page's box and Browse buttons stay on top, so a
+         library reads as part of Search. The box is a link back to Search. */
+      var top = el('div', 'nb-search');
+      var sb = el('a', 'nb-sbar');
+      sb.href = '#/search';
+      sb.innerHTML = ICON_SEARCH;
+      sb.appendChild(el('span', null, 'Search'));
+      sb.setAttribute('aria-label', 'Search');
+      top.appendChild(sb);
+      var chips = libChips(target.id);
+      if (chips) top.appendChild(chips);
+      left.appendChild(top);
+    }
     var head = el('div', 'nb-head');
     head.appendChild(el('span', 'nb-lib', libName || ''));
     if (sortsFor(target.type, target.view).length) head.appendChild(el('span', 'nb-div'));
@@ -1792,12 +1813,17 @@ html.ns-on[data-theme] body header.MuiAppBar-root.MuiPaper-root{background:rgba(
 #${SID} .ns-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;
   padding:.35em .95em;font:inherit;font-size:.88rem;cursor:pointer;}
 #${SID} .ns-chip:hover,#${SID} .ns-chip:focus-visible{border-color:var(--now-focus,#19a7a3);outline:none;}
+#${SID} .ns-libs{display:none;}
+#${SID} .ns-libs .ns-chip{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 1.25em;
+  font-size:.95rem;font-weight:600;text-decoration:none;background:rgba(255,255,255,.1);}
+#${SID} .ns-libs .ns-chip.is-on{background:var(--now-focus,#19a7a3);border-color:transparent;}
 #${SID} .nh-rows{margin-top:0;padding:4px 0 0 0;}
 #${SID} .ns-msg{margin:.6em 0;color:rgba(255,255,255,.6);font-size:1rem;}
 /* phones and narrow windows: no on-screen keyboard, one column */
 @media (max-width:800px){
   #${SID}{grid-template-columns:minmax(0,1fr);overflow-y:auto;display:block;}
   #${SID} .ns-kb{display:none;}
+  #${SID} .ns-libs{display:flex;margin:.2em 0 1.4em 0;}
   #${SID} .ns-side{padding:0 3.3%;overflow:visible;}
   #${SID} .ns-main{padding:0 0 4em 3.3%;overflow:visible;}
   ${wholePageCss(SID, 'ns-on')}
@@ -1866,10 +1892,30 @@ html.ns-on[data-theme] body header.MuiAppBar-root.MuiPaper-root{background:rgba(
 
   function searchArea() { return SR.el && SR.el.querySelector('.ns-results'); }
 
+  /* phones: "Browse  Movies  Shows  Music" under the search box, on Search and
+     on the library pages (where the open one is lit). Big screens have the
+     top menu instead. */
+  function libChips(current) {
+    var order = { movies: 0, tvshows: 1, music: 2 };
+    var views = (NAV.views || []).filter(function (v) { return v.CollectionType in order; });
+    if (!views.length) return null;
+    views.sort(function (a, b) { return order[a.CollectionType] - order[b.CollectionType]; });
+    var box = el('div', 'ns-chips ns-libs');
+    box.appendChild(el('small', null, 'Browse'));
+    views.forEach(function (v) {
+      var a = el('a', 'ns-chip' + (v.Id === current ? ' is-on' : ''), v.CollectionType === 'tvshows' ? 'Shows' : v.Name);
+      a.href = v.Id === current ? '#/search' : libraryHash([v], v.CollectionType);   /* the lit one switches it off: back to Search */
+      box.appendChild(a);
+    });
+    return box;
+  }
+
   function showSuggestions() {
     var area = searchArea();
     if (!area) return;
     area.innerHTML = '';
+    var libs = libChips();               /* phones: the way in to the libraries */
+    if (libs) area.appendChild(libs);
     var recent = recentSearches();
     if (recent.length) {
       var chips = el('div', 'ns-chips');
@@ -2230,7 +2276,7 @@ html.nd-on .backgroundContainer,html.nd-wait .backgroundContainer{visibility:hid
 #${DID} .nd-artist{display:inline-block;font-size:1.3rem;font-weight:500;color:#fff;text-decoration:none;margin-bottom:.45em;outline:none;}
 #${DID} a.nd-artist:hover,#${DID} a.nd-artist:focus-visible{text-decoration:underline;text-decoration-color:var(--now-focus,#19a7a3);}
 #${DID} .nd-tracks{position:relative;z-index:2;max-width:1000px;margin:0 3.3% 2.4em 0;}
-#${DID} .nd-track{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;align-items:center;gap:1em;width:100%;
+#${DID} .nd-track{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto auto;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;align-items:center;gap:1em;width:100%;
   padding:.8em 1em;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.08);color:#fff;font:inherit;
   text-align:left;cursor:pointer;outline:none;border-radius:10px;scroll-margin:96px 0 48px 0;}
 #${DID} .nd-track:hover{background:rgba(255,255,255,.08);}
@@ -2240,6 +2286,9 @@ html.nd-on .backgroundContainer,html.nd-wait .backgroundContainer{visibility:hid
 #${DID} .nd-track .t b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #${DID} .nd-track .t i{display:block;font-style:normal;font-size:.8rem;color:rgba(255,255,255,.55);}
 #${DID} .nd-track .d{color:rgba(255,255,255,.6);font-size:.88rem;font-variant-numeric:tabular-nums;}
+#${DID} .nd-track .m{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-.6em -.6em -.6em -.4em;border-radius:50%;
+  color:rgba(255,255,255,.6);font-size:1.3rem;line-height:1;letter-spacing:.05em;}
+#${DID} .nd-track .m:hover{background:rgba(255,255,255,.12);color:#fff;}
 #${DID} .nd-disc{font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.5);
   margin:1.4em 0 .3em 1em;}
 @media (max-width:800px){
@@ -2583,6 +2632,28 @@ html.nd-on .backgroundContainer,html.nd-wait .backgroundContainer{visibility:hid
     if (artists && artists !== albumArtist) mid.appendChild(el('i', null, artists));
     b.appendChild(mid);
     b.appendChild(el('span', 'd', t.RunTimeTicks ? clock(t.RunTimeTicks) : ''));
+    /* add to a playlist: the dots, press and hold, right-click, or hold OK / Enter */
+    b.setAttribute('data-song', t.Id);
+    b.title = t.Name || '';
+    var more = el('span', 'm', '\u22ef');
+    more.setAttribute('aria-label', 'Add to playlist');
+    more.addEventListener('click', function (e) { e.stopPropagation(); HOLD.a = b; playlistMenu(b); });
+    b.appendChild(more);
+    var key = { t: null, long: false, down: false };
+    b.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();                              // plays on release instead, so a long press can open the menu
+      if (e.repeat || key.down) return;
+      key.down = true; key.long = false;
+      key.t = setTimeout(function () { key.long = true; HOLD.a = b; playlistMenu(b); }, 600);
+    });
+    b.addEventListener('keyup', function (e) {
+      if (e.key !== 'Enter' || !key.down) return;
+      key.down = false;
+      clearTimeout(key.t);
+      if (!key.long) b.click();
+    });
+    b.addEventListener('blur', function () { key.down = false; clearTimeout(key.t); });
     b.addEventListener('click', function () {
       busy(b, true);
       /* Jellyfin's own track list (hidden underneath) plays from that track */
@@ -4687,6 +4758,7 @@ ${CONFIG.desktopMusic ? '' : '@media (min-width:801px){#now-nav .nn-links .nn-mu
   html.nn-on #${STID}{padding-top:calc(52px + env(safe-area-inset-top,0px) + var(--nn-drop,0px));}
   html.nn-on #${SID}{padding-top:calc(64px + env(safe-area-inset-top,0px) + var(--nn-drop,0px));padding-bottom:calc(56px + env(safe-area-inset-bottom,0px));}
   html.nn-on #${DID}{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px));}
+  html.nn-on #${ID}{padding-top:calc(52px + env(safe-area-inset-top,0px) + var(--nn-drop,0px));}
   html.nn-on.nn-tabs #${ID}{padding-top:calc(96px + env(safe-area-inset-top,0px) + var(--nn-drop,0px));}
   html.nn-on #${ID}{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px));}
   html.nn-on #${ID}{z-index:0;}   /* own layer, so the banner's reflection paints above Jellyfin's page backgrounds */
@@ -4718,7 +4790,9 @@ ${CONFIG.desktopMusic ? '' : '@media (min-width:801px){#now-nav .nn-links .nn-mu
     background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);}
   #now-nav .nn-bottom{left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px) + var(--nn-lift,0px));height:60px;padding:0 6px;border:0;border-radius:999px;
     background:rgba(11,19,21,.78);-webkit-backdrop-filter:none;backdrop-filter:none;   /* no blur: next to the screen's edge it goes pale */
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.16),0 10px 30px rgba(0,0,0,.4);}
+    /* a short shadow: a longer one reaches the screen's edge (or Safari's
+       toolbar, which is one flat colour) and is cut off in a straight line */
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.16),0 3px 7px rgba(0,0,0,.34);}
   #now-nav .nn-bottom a{margin:6px 2px;border-radius:999px;color:rgba(255,255,255,.7);}
   /* compact: only as wide as its three buttons, centred */
   #now-nav .nn-bottom{left:50%;right:auto;transform:translateX(-50%);width:max-content;height:54px;padding:0 5px;gap:2px;}
@@ -4833,14 +4907,16 @@ ${A}.paperList,${A}.listItem-border,${A}.cardBox.visualCardBox,${A}.dashboardSec
              : q.get('topParentId') === k && q.get('jnview') !== 'networks' && !q.get('studios');
       a.classList.toggle('is-on', !!on);
     });
-    /* phones: the tab row shows on Home and the library pages; the bottom
-       bar's Home stays lit there, as in the NOW app */
+    /* phones: no tab row. Search lists the libraries under its box, and the
+       library pages keep that box and list on top. The bottom bar lights
+       Search on those pages, as they are reached from it */
     var lib = /^#\/(home)?(\?|$)/.test(h) || (/^#\/(movies|tv|music)(\?|$)/.test(h) && !q.get('jnview'));
-    document.documentElement.classList.toggle('nn-tabs', lib);
+    document.documentElement.classList.toggle('nn-tabs', false);   /* the library pages carry the search bar and Browse buttons instead */
     document.documentElement.classList.toggle('nn-root', lib || h.indexOf('#/search') === 0 || /^#\/list\?type=nextup/.test(h));
     NAV.el.querySelectorAll('[data-b]').forEach(function (a) {
       var k = a.getAttribute('data-b');
-      var on = k === 'home' ? lib : k === 'search' ? h.indexOf('#/search') === 0 : /^#\/list\?type=nextup/.test(h);
+      var home = /^#\/(home)?(\?|$)/.test(h);
+      var on = k === 'home' ? home : k === 'search' ? h.indexOf('#/search') === 0 || (lib && !home) : /^#\/list\?type=nextup/.test(h);
       a.classList.toggle('is-on', !!on);
     });
   }
@@ -4915,10 +4991,11 @@ ${A}.paperList,${A}.listItem-border,${A}.cardBox.visualCardBox,${A}.dashboardSec
     row.appendChild(b);
   }
 
-  /* Cast / AirPlay and Party buttons for a page's button row */
+  /* Cast / AirPlay buttons for a page's button row. No Party (SyncPlay): its
+     menu shows who else is on the server */
   function shareButtons(row, cls) {
     if (CAN_AIRPLAY) airplayButton(row, cls);
-    [['Cast to Device', 'Cast'], ['SyncPlay', 'Party']].forEach(function (x) {
+    [['Cast to Device', 'Cast']].forEach(function (x) {
       if (x[0] === 'Cast to Device' && !CAN_CAST) return;
       var hb = headerButton(x[0]);
       if (!hb) return;
@@ -4999,7 +5076,7 @@ ${A}.paperList,${A}.listItem-border,${A}.cardBox.visualCardBox,${A}.dashboardSec
     nav.appendChild(mtop);
     var tabs = el('div', 'nn-tabs');
     links.querySelectorAll('a[data-k]').forEach(function (a) {
-      if (a.getAttribute('data-k') === 'search') return;
+      if (/^(search|home)$/.test(a.getAttribute('data-k'))) return;   /* both are in the bottom bar */
       tabs.appendChild(a.cloneNode(true));
     });
     nav.appendChild(tabs);
@@ -5090,7 +5167,11 @@ ${A}.paperList,${A}.listItem-border,${A}.cardBox.visualCardBox,${A}.dashboardSec
     addNavStyles();
     heroPull();
     navSolid();
-    if (!NAV.el) NAV.el = navBuild();
+    if (!NAV.el) {
+      NAV.el = navBuild();
+      /* Search opened before the menu existed: draw it again, now with its library buttons */
+      if (SR.el && SR.el.isConnected && !SR.q) showSuggestions();
+    }
     if (!NAV.el.isConnected) document.body.appendChild(NAV.el);
     document.documentElement.classList.add('nn-on');
     navActive();
@@ -6126,7 +6207,6 @@ html.jn-mt-music #jn-mt{bottom:96px;}                       /* above the music b
     { k: 'nextUpDays', name: 'Shows watched in the last', of: [[30, '30 days'], [90, '3 months'], [180, '6 months'], [365, 'Year'], [0, 'Any time']] },
     { sec: 'Home screen rows' },
     { k: 'rowSize', name: 'Titles in each row', of: optNums([10, 16, 20, 24], 'title', 'titles') },
-    { k: 'showContinueRow', name: 'Continue Watching', text: 'A row of its own, as well as Next Up.' },
     { k: 'showNetworks', name: 'Networks' },
     { k: 'collectionRows', name: 'A row for each collection', text: 'Takes the place of Binge Worthy and Classics.' },
     { k: 'collectionRowsMax', name: 'Collection rows, at most', of: optNums([3, 5, 10, 15, 20], 'row', 'rows'), when: function (v) { return v.collectionRows; } },
@@ -6139,6 +6219,7 @@ html.jn-mt-music #jn-mt{bottom:96px;}                       /* above the music b
     { k: 'searchKeyboard', name: 'On-screen keys in Search', text: 'Computers, tablets and TVs.' },
     { sec: 'Everywhere' },
     { k: 'holdToMark', name: 'Press and hold to mark as watched', text: 'Right-click on a computer.' },
+    { k: 'holdToEdit', name: 'Admins: press and hold to edit metadata', text: 'Adds “Edit metadata” to that menu. Only admins ever see it.' },
     { k: 'nowPlayer', name: 'JellyNow video player', text: 'Off: Jellyfin’s own, once the page is refreshed.' },
     { k: 'nowMusic', name: 'JellyNow music player', text: 'Off: Jellyfin’s own, once the page is refreshed.' }
   ];
@@ -7293,11 +7374,24 @@ html.jn-picking .dialogContainer,html.jn-picking .dialogBackdrop{opacity:0 !impo
   var HOLD_AREAS = '#' + ID + ', #' + BID + ', #' + DID + ', #' + SID;
 
   function holdTarget(t) {
-    if (!CONFIG.holdToMark) return null;
+    var song = t && t.closest && t.closest('#' + DID + ' button.nd-track[data-song]');
+    if (song) return song;                           // a song: add to a playlist
+    if (HOLD.adminFor !== uid()) holdAdmin();
+    if (!CONFIG.holdToMark && !(CONFIG.holdToEdit && HOLD.admin)) return null;
     var a = t && t.closest && t.closest('a[href*="#/details?id="]');
     if (!a || !a.closest(HOLD_AREAS)) return null;
     if (a.classList.contains('nh-net') || a.classList.contains('nh-person') || a.classList.contains('is-net')) return null;
     return a;
+  }
+  /* is this person an admin? Asked once per account, for "Edit metadata" */
+  function holdAdmin() {
+    var u = uid();
+    if (!u || !api().getCurrentUser) return Promise.resolve(false);
+    HOLD.adminFor = u; HOLD.admin = false;
+    return api().getCurrentUser().then(function (user) {
+      if (HOLD.adminFor === u) HOLD.admin = !!(user && user.Policy && user.Policy.IsAdministrator);
+      return HOLD.admin;
+    }).catch(function () { return false; });
   }
   function holdId(a) { var m = a.getAttribute('href').match(/[?&]id=([^&]+)/); return m ? decodeURIComponent(m[1]) : null; }
 
@@ -7333,6 +7427,7 @@ html.jn-picking .dialogContainer,html.jn-picking .dialogBackdrop{opacity:0 !impo
       if (!HOLD.fired) holdMenu(a);
     }, true);
     document.addEventListener('keydown', function (e) {
+      if (e.key === 'Backspace' && e.target && e.target.tagName === 'INPUT') return;   // typing a playlist's name
       if (HOLD.menu && (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'BrowserBack' || e.key === 'GoBack')) {
         e.preventDefault(); e.stopImmediatePropagation(); holdClose();
       }
@@ -7349,11 +7444,112 @@ html.jn-picking .dialogContainer,html.jn-picking .dialogBackdrop{opacity:0 !impo
     if (w) w.destroy();
     if (!m) return;
     m.classList.remove('is-on');
-    setTimeout(function () { m.remove(); }, 160);
+    var island = document.documentElement.classList.contains('jn-island');   // the bubble shrinks back into the pill first
+    setTimeout(function () {
+      m.remove();
+      if (!HOLD.menu) document.documentElement.classList.remove('jn-island');
+    }, island ? 340 : 160);
     if (HOLD.a && HOLD.a.isConnected) HOLD.a.focus({ preventScroll: true });
   }
 
+  /* ---- a song: add it to one of your playlists, or to a new one ---- */
+  function playlistMenu(b) {
+    var song = b.getAttribute('data-song'), u = uid();
+    if (!song || !u) return;
+    holdClose();
+    var m = el('div', 'jn-hold jn-pl');
+    var box = el('div', 'jn-hold-box');
+    if (wholePage()) {
+      /* start exactly where the pill is, whatever its width on this screen */
+      var pill = NAV.el && NAV.el.querySelector('.nn-bottom'), pr = pill && pill.getBoundingClientRect();
+      if (pr && pr.width) {
+        box.style.setProperty('--il', pr.left + 'px');
+        box.style.setProperty('--ir', (window.innerWidth - pr.right) + 'px');
+        box.style.setProperty('--ib', (window.innerHeight - pr.bottom) + 'px');
+        box.style.setProperty('--ih', pr.height + 'px');
+      }
+      document.documentElement.classList.add('jn-island');
+    }
+    box.setAttribute('role', 'dialog');
+    var title = el('div', 'jn-hold-title', 'Add to playlist');
+    var sub = el('div', 'jn-hold-sub', b.title || '');
+    box.appendChild(title);
+    box.appendChild(sub);
+    var list = el('div', 'jn-hold-list');
+    box.appendChild(list);
+    var fresh = el('button', 'jn-hold-btn is-main', 'New playlist\u2026');
+    fresh.type = 'button';
+    box.appendChild(fresh);
+    var no = el('button', 'jn-hold-btn', 'Cancel');
+    no.type = 'button';
+    no.addEventListener('click', holdClose);
+    box.appendChild(no);
+    m.appendChild(box);
+    m.addEventListener('click', function (e) { if (e.target === m) holdClose(); });
+    document.body.appendChild(m);
+    HOLD.menu = m;
+    if (window.CloseWatcher) {
+      try { HOLD.watch = new CloseWatcher(); HOLD.watch.onclose = holdClose; } catch (e) { HOLD.watch = null; }
+    }
+    requestAnimationFrame(function () { m.classList.add('is-on'); });
+    fresh.focus({ preventScroll: true });
+
+    var done = function (name) {
+      if (HOLD.menu !== m) return;
+      title.textContent = 'Added to ' + name;
+      sub.textContent = '';
+      list.remove(); fresh.remove(); no.remove();
+      var f = box.querySelector('.jn-hold-new'); if (f) f.remove();
+      setTimeout(function () { if (HOLD.menu === m) holdClose(); }, 1100);
+    };
+    var failed = function (btn, text) { btn.disabled = false; btn.textContent = text; };
+
+    get('Users/' + u + '/Items', { IncludeItemTypes: 'Playlist', Recursive: true, SortBy: 'SortName', SortOrder: 'Ascending' }).then(function (r) {
+      if (HOLD.menu !== m) return;
+      ((r && r.Items) || []).filter(function (p) { return p.MediaType !== 'Video'; }).forEach(function (p) {
+        var pb = el('button', 'jn-hold-btn', p.Name);
+        pb.type = 'button';
+        pb.addEventListener('click', function () {
+          pb.disabled = true;
+          api().ajax({ type: 'POST', url: api().getUrl('Playlists/' + p.Id + '/Items', { Ids: song, UserId: u }) })
+            .then(function () { done(p.Name); })
+            .catch(function () { failed(pb, 'Couldn\u2019t add. Try again'); });
+        });
+        list.appendChild(pb);
+      });
+      var first = list.querySelector('button');
+      if (first) first.focus({ preventScroll: true });
+    }).catch(function () { /* the list stays empty: a new playlist still works */ });
+
+    fresh.addEventListener('click', function () {
+      var form = el('form', 'jn-hold-new');
+      var input = el('input');
+      input.type = 'text';
+      input.placeholder = 'Playlist name';
+      input.maxLength = 80;
+      input.setAttribute('aria-label', 'Playlist name');
+      var make = el('button', 'jn-hold-btn is-main', 'Create and add');
+      make.type = 'submit';
+      form.appendChild(input);
+      form.appendChild(make);
+      box.insertBefore(form, fresh);
+      fresh.remove();
+      input.focus();
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = input.value.trim();
+        if (!name) { input.focus(); return; }
+        make.disabled = true;
+        api().ajax({ type: 'POST', url: api().getUrl('Playlists'), contentType: 'application/json', dataType: 'json',
+          data: JSON.stringify({ Name: name, Ids: [song], UserId: u, MediaType: 'Audio' }) })
+          .then(function () { done(name); })
+          .catch(function () { failed(make, 'Couldn\u2019t create. Try again'); });
+      });
+    });
+  }
+
   function holdMenu(a) {
+    if (a.matches('button.nd-track')) { playlistMenu(a); return; }
     var id = holdId(a);
     if (!id) return;
     holdClose();
@@ -7380,9 +7576,24 @@ html.jn-picking .dialogContainer,html.jn-picking .dialogBackdrop{opacity:0 !impo
     requestAnimationFrame(function () { m.classList.add('is-on'); });
 
     var u = uid();
-    get('Users/' + u + '/Items/' + id).then(function (it) {
+    Promise.all([get('Users/' + u + '/Items/' + id), CONFIG.holdToEdit ? holdAdmin() : false]).then(function (got) {
+      var it = got[0];
       if (HOLD.menu !== m) return;
-      if (!it || !HOLD_TYPES[it.Type]) { holdClose(); return; }
+      var canMark = !!(it && HOLD_TYPES[it.Type] && CONFIG.holdToMark);
+      var canEdit = !!(it && CONFIG.holdToEdit && HOLD.admin && HOLD.adminFor === u);
+      if (!canMark && !canEdit) { holdClose(); return; }
+      if (canEdit) {
+        /* admins: Jellyfin's own editor, opened on this title */
+        var edit = el('button', 'jn-hold-btn', 'Edit metadata');
+        edit.type = 'button';
+        edit.addEventListener('click', function () {
+          HOLD.a = null;                               // the page is about to change: nothing to hand focus back to
+          holdClose();
+          location.hash = '#/metadata?id=' + encodeURIComponent(id);
+        });
+        box.insertBefore(edit, no);
+        if (!canMark) { btn.remove(); title.textContent = it.Name || ''; edit.focus({ preventScroll: true }); return; }
+      }
       var name = it.Type === 'Episode' ? (it.SeriesName ? it.SeriesName + ' · ' : '') +
         'S' + (it.ParentIndexNumber || 0) + ':E' + (it.IndexNumber || 0) + ' ' + (it.Name || '') : it.Name;
       title.textContent = name;
@@ -7425,6 +7636,16 @@ html.jn-picking .dialogContainer,html.jn-picking .dialogBackdrop{opacity:0 !impo
   display:flex;flex-direction:column;gap:.6em;transform:translateY(10px);opacity:0;transition:transform .16s,opacity .16s;}
 .jn-hold.is-on .jn-hold-box{transform:none;opacity:1;}
 .jn-hold-title{color:#fff;font-weight:700;font-size:1.05rem;line-height:1.3;margin:0 0 .4em;}
+.jn-hold-sub{color:rgba(255,255,255,.6);font-size:.9rem;margin:-.6em 0 .3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jn-hold-sub:empty{display:none;}
+.jn-hold-list{display:flex;flex-direction:column;gap:.6em;max-height:40vh;overflow-y:auto;scrollbar-width:thin;}
+.jn-hold-list:empty{display:none;}
+.jn-hold-list .jn-hold-btn{flex:none;padding:0 1.2em;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jn-hold-new{display:flex;flex-direction:column;gap:.6em;margin:0;}
+.jn-hold-new input{height:2.9em;box-sizing:border-box;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#fff;
+  font:inherit;font-size:1rem;padding:0 1.2em;outline:none;}
+.jn-hold-new input:focus{border-color:#22c3be;}
+.jn-hold-btn:disabled{opacity:.6;cursor:default;}
 .jn-hold-btn{height:2.9em;border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-weight:600;font-size:.98rem;cursor:pointer;}
 .jn-hold-btn.is-main{background:#22c3be;}
 .jn-hold-btn:hover{background:rgba(255,255,255,.2);}
@@ -7434,6 +7655,17 @@ html.jn-picking .dialogContainer,html.jn-picking .dialogBackdrop{opacity:0 !impo
 @media (max-width:800px){
   .jn-hold{align-items:flex-end;}
   .jn-hold-box{width:100%;border-radius:12px 12px 0 0;padding:1.2em 1.2em calc(1.2em + env(safe-area-inset-bottom,0px));transform:translateY(100%);opacity:1;}
+  /* add to playlist: the Home / Search / Next Up pill itself grows into the
+     menu and shrinks back, rather than a sheet sliding over it */
+  html.jn-island #now-nav .nn-bottom{opacity:0;pointer-events:none;}
+  .jn-hold.jn-pl.is-on{background:rgba(0,0,0,.4);}
+  .jn-hold.jn-pl .jn-hold-box{position:fixed;left:var(--il,14px);right:var(--ir,14px);bottom:var(--ib,calc(10px + env(safe-area-inset-bottom,0px) + var(--nn-lift,0px)));width:auto;box-sizing:border-box;
+    padding:1.1em;border-radius:30px;background:rgba(11,19,21,.95);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 14px 40px rgba(0,0,0,.5);
+    transform:none;opacity:1;max-height:var(--ih,60px);overflow:hidden;transition:max-height .34s cubic-bezier(.2,.85,.25,1.06),left .3s cubic-bezier(.2,.85,.25,1.06),right .3s cubic-bezier(.2,.85,.25,1.06);}
+  .jn-hold.jn-pl.is-on .jn-hold-box{max-height:72vh;left:14px;right:14px;}
+  .jn-hold.jn-pl .jn-hold-box > *{opacity:0;transition:opacity .14s;}
+  .jn-hold.jn-pl.is-on .jn-hold-box > *{opacity:1;transition:opacity .22s .12s;}
+  @media (prefers-reduced-motion:reduce){.jn-hold.jn-pl .jn-hold-box,.jn-hold.jn-pl .jn-hold-box > *{transition:none;}}
 }`;
     document.head.appendChild(s);
   }

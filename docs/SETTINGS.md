@@ -22,7 +22,7 @@ beside it always has the full, current list.
 | `heroMaxRating`       | `"GB-15"`       | Banner titles rated no higher than this (UK 15, US PG-13, TV-14), and rated at all (`""` for any) |
 | `heroMinWidth`        | `1800`          | Banner pictures at least this many pixels wide, so they're sharp (`0` for any) |
 | `rowSize`             | `16`            | Tiles per row                                 |
-| `showEmptyRows`       | `true`          | Keep Continue Watching / Next Up when empty   |
+| `showEmptyRows`       | `true`          | Keep Next Up when empty                       |
 | `showClock`           | `false`         | Clock at the right of the top bar             |
 | `showMovieCollections`| `false`         | Movie Collections row under the films row     |
 | `replaceLibraryPages` | `true`          | NOW-style Movies / Shows / Music pages        |
@@ -47,6 +47,7 @@ beside it always has the full, current list.
 | `showMusicRow`        | `false`         | Music row on the home screen (Music stays in the top menu) |
 | `desktopMusic`        | `false`         | Music in the top menu on computers and tablets. Phones always have it |
 | `holdToMark`          | `true`          | Press and hold a film, show or episode (right-click on a computer) to mark it watched or unwatched |
+| `holdToEdit`          | `true`          | Admins only: the same menu also offers **Edit metadata**, which opens Jellyfin's editor on that title |
 | `navNetworks`         | `true`          | Networks in the top menu after Shows, on computers and tablets |
 | `showBingeRow`        | `true`          | "Binge Worthy" row under Networks: your top-rated shows with episodes left to watch |
 | `bingeMinRating`      | `7.5`           | Lowest rating (out of 10) a show needs for Binge Worthy |
@@ -57,7 +58,6 @@ beside it always has the full, current list.
 | `classicsMinRating`   | `7`             | Lowest rating (out of 10) a film needs for Classics |
 | `collectionRows`      | `true`          | One home row per movie collection (newest added first), after Networks. Turns the built-in Binge Worthy and Classics rows off |
 | `collectionRowsMax`   | `10`            | At most this many collection rows (A to Z) |
-| `showContinueRow`     | `false`         | Separate Continue Watching row                |
 | `nextUpDays`          | `365`           | Next Up row and page only count shows watched in this many days, like Jellyfin's own row (`0` = no limit) |
 | `continueInNextUp`    | `true`          | Next Up row and page start with what you're part-way through (with time left), then the next episodes |
 | `nextUpMidway`        | `3`             | Home Next Up row: most part-watched titles shown |

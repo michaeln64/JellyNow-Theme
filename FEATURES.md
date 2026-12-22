@@ -67,14 +67,19 @@ built, for anyone making something similar.
 - **Phones** get a layout like the NOW app instead of Jellyfin's top bar:
   - your server name in the middle and the cog on the right, with a back
     arrow on the left on pages below the main ones;
-  - a glass pill of tabs under it (Home and your libraries) on Home and the
-    library pages, the one you're on in a lighter pill; the cog and back
-    arrow are glass circles, over a soft dark fade instead of a bar (tabs
-    and buttons are all at least 44px to tap);
+  - the cog and back arrow are glass circles, over a soft dark fade instead
+    of a bar (buttons are all at least 44px to tap). There is no row of
+    tabs: the libraries are reached from Search;
   - **Home, Search and Next Up** in a compact pill floating above the bottom
-    edge;
+    edge, with a short shadow that never reaches the edge of the screen;
+  - **Search** has **Browse: Movies, Shows, Music** buttons under its box.
+    A library opens with the same box and buttons on top, the open one lit
+    in teal, so it reads as part of Search; tapping the lit button goes
+    back to Search, and tapping the box opens Search ready to type. The
+    bottom pill keeps Search lit on those pages;
+  - on a library page the sorts are one small switch, with the count beside
+    it;
   - banners and title pictures fade in at the top and out at the bottom;
-  - the tab row is centred;
   - on Home, the rows have a heading with **View All** on the right instead
     of a label tile;
   - Next Up tiles look the same as on a computer: the name as a teal label
@@ -84,8 +89,8 @@ built, for anyone making something similar.
   - title pages put the picture across the top, then one line of details,
     a full-width **Play / Resume**, the other actions as a centred row of
     icons with labels, and a three-line description (tap for the rest);
-  - **AirPlay** on iPhone and iPad (Cast on Android), and Party, stay with the
-    other icons on title pages;
+  - **AirPlay** on iPhone and iPad (Cast on Android) stays with the other
+    icons on title pages;
   - pop-up menus are square, teal-black and teal-highlighted;
   - the whole page scrolls (Home, lists, search, title pages, settings), so
     in iPhone Safari it runs on under the toolbar and fades to teal there
@@ -99,9 +104,9 @@ built, for anyone making something similar.
   age rating and description.
 - **Sorts:**
   - Films and shows: Recently Added, A–Z, Top Rated.
-  - Music: Artists A–Z (opens here), Albums A–Z, Recently Added, three
-    square tiles a row. Artists A–Z shows the artists themselves, with their
-    picture and name.
+  - Music: Artists (opens here), Albums, Playlists, each A–Z, three square
+    tiles a row, with the name as a teal label on each tile. Playlists
+    lists your music playlists from anywhere on the server.
 - **View All pages** in the same style:
   - Next Up and Networks as big wide pictures;
   - Movie Collections as posters, with its own sorts;
@@ -151,9 +156,10 @@ built, for anyone making something similar.
   - Play, Shuffle and Mark watched;
   - every film as a poster, oldest first.
 - **AirPlay** on Apple devices, **Cast** to Google devices where Chromecast
-  works (Chrome, Edge, Android), and **Party** (SyncPlay, to watch together)
-  are icons beside Play,
-  not in the top bar.
+  works (Chrome, Edge, Android) are icons beside Play, not in the top bar.
+  There is no Party (SyncPlay) button: its menu shows who else is on the
+  server. (This hides the button only; SyncPlay itself is switched off per
+  user in Jellyfin's Dashboard.)
 - **Fast:**
   - a page starts loading, backdrop included, as soon as its tile is pointed
     at or selected;
@@ -193,7 +199,7 @@ Laid out like the NOW player:
 
 ## Music player
 
-- **Phones only for now:** Music is in the phone tab row, but not in the top
+- **Phones only for now:** Music is among Search's Browse buttons on phones, but not in the top
   menu on computers and tablets while it's being polished (turn it on with
   `desktopMusic`).
 - **Music bar** (shows at the bottom while music plays): solid Night, a thin
@@ -211,6 +217,17 @@ Laid out like the NOW player:
   sized so that every button fits above the tab bar, the background fades to
   teal, and the queue opens as a glass card.
 
+## Add a song to a playlist
+
+- On an album's page each song has a **⋯** at the end of its row. It opens
+  **Add to playlist**: your music playlists, **New playlist…** (type a name,
+  then Create and add) and Cancel. A short "Added to …" confirms it.
+- The same menu opens by pressing and holding a song, right-clicking it on a
+  computer, or holding OK / Enter on a remote or keyboard.
+- On phones the menu grows out of the Home / Search / Next Up pill and
+  shrinks back into it. Elsewhere it is a small box in the middle.
+- Playlists are Jellyfin's own, so they belong to the account that made them.
+
 ## Mark as watched
 
 - **Press and hold** any film, show or episode tile (right-click on a
@@ -218,6 +235,9 @@ Laid out like the NOW player:
   whichever fits. It works on the home screen, library pages, search and a
   show's episode list, and the tile updates straight away. On Android, Back
   closes the menu.
+- **Admins** also get **Edit metadata** in that menu, which opens Jellyfin's
+  editor on that title. It shows on artist, album and playlist tiles too.
+  Nobody else sees it, and Options can switch it off (`holdToEdit`).
 
 ## Search
 
@@ -284,7 +304,8 @@ Laid out like the NOW player:
   - Next Up: part-watched titles first or not, how many, how far back;
   - the home screen's rows: which ones, and how many titles in each;
   - the menu's Networks and Music, and the on-screen keys in Search;
-  - press and hold to mark as watched, and the video and music players.
+  - press and hold to mark as watched, the admins' Edit metadata, and the
+    video and music players.
 - Save puts it on every account. Open devices follow within a couple of
   minutes; turning a player off needs a page refresh.
 - Choices that don't count just now are greyed out, and unsaved ones stay put
